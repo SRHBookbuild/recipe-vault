@@ -14,7 +14,6 @@
       --text-muted: #475569;
       --primary: #0f766e;
       --primary-hover: #115e59;
-      --primary-light: #ccfbf1;
       --accent: #d97706;
       --danger: #dc2626;
       --radius: 12px;
@@ -54,9 +53,6 @@
       font-size: 1.25rem;
       font-weight: 700;
       color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
     }
 
     .brand p {
@@ -122,7 +118,6 @@
       padding: 0 1.25rem;
     }
 
-    /* Controls & Filters */
     .controls-panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -191,7 +186,6 @@
       font-weight: 500;
     }
 
-    /* Recipe Grid */
     .recipe-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -208,13 +202,6 @@
       justify-content: space-between;
       gap: 0.75rem;
       box-shadow: var(--shadow);
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.5rem;
     }
 
     .card-title {
@@ -274,7 +261,6 @@
       border-top: 1px solid var(--border);
     }
 
-    /* Modals & Drawers */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -308,9 +294,7 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .form-group {
-      margin-bottom: 0.85rem;
-    }
+    .form-group { margin-bottom: 0.85rem; }
 
     .form-group label {
       display: block;
@@ -513,52 +497,79 @@
   let customRecipes = [];
   let groceryItems = [];
 
+  function extractArray(data) {
+    if (Array.isArray(data)) return data;
+    if (data && typeof data === 'object') {
+      for (const key of Object.keys(data)) {
+        if (Array.isArray(data[key])) return data[key];
+      }
+    }
+    return [];
+  }
+
   async function init() {
     try {
       customRecipes = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (!Array.isArray(customRecipes)) customRecipes = [];
       groceryItems = JSON.parse(localStorage.getItem(GROCERY_KEY) || '[]');
+      if (!Array.isArray(groceryItems)) groceryItems = [];
     } catch (e) {
       customRecipes = [];
       groceryItems = [];
     }
 
     try {
-      const res = await fetch('recipes.json');
+      const res = await fetch('recipes.json?v=' + Date.now());
       if (res.ok) {
         const data = await res.json();
-        baseRecipes = Array.isArray(data) ? data : (data.recipes || []);
+        baseRecipes = extractArray(data);
+      } else {
+        document.getElementById('subtitle').textContent = `Could not fetch recipes.json (HTTP ${res.status})`;
       }
     } catch (err) {
-      console.warn('Could not load recipes.json, using local entries only.', err);
+      document.getElementById('subtitle').textContent = 'Error reading recipes.json: ' + err.message;
     }
 
     updateGroceryBadge();
     renderRecipes();
   }
 
+  function toText(val) {
+    if (val == null) return '';
+    if (Array.isArray(val)) return val.map(toText).filter(Boolean).join(', ');
+    if (typeof val === 'object') return Object.values(val).map(toText).filter(Boolean).join(' ');
+    return String(val);
+  }
+
   function normalizeRecipe(r, index, isCustom = false) {
-    const title = r.title || r.name || 'Untitled Recipe';
-    const url = r.url || r.source || r.href || r.link || '';
-    let platform = r.platform || r.source_type || '';
+    if (!r || typeof r !== 'object') {
+      r = { title: String(r || 'Untitled Recipe') };
+    }
+
+    const title = toText(r.title || r.name || r.recipe_name) || 'Untitled Recipe';
+    const url = toText(r.url || r.source || r.href || r.link || r.post_url);
+    let platform = toText(r.platform || r.source_type || r.app);
+
     if (!platform) {
-      if (url.includes('instagram.com')) platform = 'Instagram';
-      else if (url.includes('facebook.com') || url.includes('fb.')) platform = 'Facebook';
+      const lowerUrl = url.toLowerCase();
+      if (lowerUrl.includes('instagram.com')) platform = 'Instagram';
+      else if (lowerUrl.includes('facebook.com') || lowerUrl.includes('fb.')) platform = 'Facebook';
       else if (url) platform = 'Web';
       else platform = isCustom ? 'Custom' : 'Saved';
     }
 
-    const rawIngredients = r.ingredients || [];
+    const rawIngredients = r.ingredients || r.ingredient_list || [];
     const ingredients = Array.isArray(rawIngredients)
-      ? rawIngredients
-      : String(rawIngredients).split(/\n|,/).map(s => s.trim()).filter(Boolean);
+      ? rawIngredients.map(toText).filter(Boolean)
+      : toText(rawIngredients).split(/\n|,/).map(s => s.trim()).filter(Boolean);
 
-    const description = r.description || r.notes || r.caption || r.instructions || r.text || '';
-    const author = r.author || r.creator || '';
-    const collection = r.collection || r.category || '';
+    const description = toText(r.description || r.notes || r.caption || r.instructions || r.method || r.text || r.summary);
+    const author = toText(r.author || r.creator || r.account || r.handle);
+    const collection = toText(r.collection || r.category || r.folder || r.protein || r.tags);
 
     return {
       ...r,
-      _uid: r.id || (isCustom ? `custom-${index}` : `base-${index}`),
+      _uid: toText(r.id) || (isCustom ? `custom-${index}` : `base-${index}`),
       _isCustom: isCustom || Boolean(r._isCustom),
       title,
       url,
@@ -577,87 +588,67 @@
   }
 
   function renderRecipes() {
-    const all = getAllRecipes();
-    const query = document.getElementById('searchInput').value.trim().toLowerCase();
-    const platform = document.getElementById('platformFilter').value.toLowerCase();
-    const protein = document.getElementById('proteinFilter').value.toLowerCase();
-    const method = document.getElementById('methodFilter').value.toLowerCase();
-    const style = document.getElementById('styleFilter').value.toLowerCase();
-    const fullTextOnly = document.getElementById('fullTextOnly').checked;
+    try {
+      const all = getAllRecipes();
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const platform = document.getElementById('platformFilter').value.toLowerCase();
+      const protein = document.getElementById('proteinFilter').value.toLowerCase();
+      const method = document.getElementById('methodFilter').value.toLowerCase();
+      const style = document.getElementById('styleFilter').value.toLowerCase();
+      const fullTextOnly = document.getElementById('fullTextOnly').checked;
 
-    const terms = query.split(',').map(t => t.trim()).filter(Boolean);
+      const terms = query.split(',').map(t => t.trim()).filter(Boolean);
 
-    const filtered = all.filter(r => {
-      const haystack = [
-        r.title,
-        r.author,
-        r.description,
-        r.collection,
-        r.platform,
-        r.ingredients.join(' ')
-      ].join(' ').toLowerCase();
+      const filtered = all.filter(r => {
+        const haystack = [
+          r.title,
+          r.author,
+          r.description,
+          r.collection,
+          r.platform,
+          r.ingredients.join(' ')
+        ].join(' ').toLowerCase();
 
-      if (terms.length > 0 && !terms.every(t => haystack.includes(t))) return false;
-      if (platform) {
-        if (platform === 'custom' && !r._isCustom) return false;
-        if (platform !== 'custom' && !r.platform.toLowerCase().includes(platform)) return false;
+        if (terms.length > 0 && !terms.every(t => haystack.includes(t))) return false;
+        if (platform) {
+          if (platform === 'custom' && !r._isCustom) return false;
+          if (platform !== 'custom' && !r.platform.toLowerCase().includes(platform)) return false;
+        }
+        if (protein && !haystack.includes(protein)) return false;
+        if (method && !haystack.includes(method)) return false;
+        if (style && !haystack.includes(style)) return false;
+        if (fullTextOnly && r.ingredients.length === 0 && r.description.length < 40) return false;
+
+        return true;
+      });
+
+      document.getElementById('subtitle').textContent =
+        `${all.length} total recipes (${customRecipes.length} added on this device)`;
+      document.getElementById('statsBar').textContent =
+        `Showing ${filtered.length} of ${all.length} recipes`;
+
+      const grid = document.getElementById('recipeGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+          <p>No recipes match your current filters.</p>
+        </div>`;
+        return;
       }
-      if (protein && !haystack.includes(protein)) return false;
-      if (method && !haystack.includes(method)) return false;
-      if (style && !haystack.includes(style)) return false;
-      if (fullTextOnly && r.ingredients.length === 0 && r.description.length < 40) return false;
 
-      return true;
-    });
-
-    document.getElementById('subtitle').textContent =
-      `${all.length} total recipes (${customRecipes.length} added on this device)`;
-    document.getElementById('statsBar').textContent =
-      `Showing ${filtered.length} of ${all.length} recipes`;
-
-    const grid = document.getElementById('recipeGrid');
-    if (filtered.length === 0) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
-        <p>No recipes match your current filters.</p>
-      </div>`;
-      return;
-    }
-
-    grid.innerHTML = filtered.slice(0, 200).map(r => {
-      const safeUid = escapeHtml(r._uid);
-      return `
-        <article class="card">
-          <div>
-            <div class="card-header">
+      grid.innerHTML = filtered.slice(0, 200).map(r => {
+        const safeUid = escapeHtml(r._uid);
+        return `
+          <article class="card">
+            <div>
               <div class="card-title">${escapeHtml(r.title)}</div>
-            </div>
-            <div class="badge-row">
-              <span class="badge badge-platform">${escapeHtml(r.platform)}</span>
-              ${r._isCustom ? '<span class="badge badge-custom">Added</span>' : ''}
-              ${r.author ? `<span class="badge">${escapeHtml(r.author)}</span>` : ''}
-              ${r.collection ? `<span class="badge">${escapeHtml(r.collection)}</span>` : ''}
-            </div>
-            ${r.description ? `<p class="card-desc" style="margin-top:0.6rem;">${escapeHtml(r.description)}</p>` : ''}
-            ${r.ingredients.length ? `
-              <div class="card-ingredients" style="margin-top:0.6rem;">
-                <strong>Ingredients (${r.ingredients.length}):</strong>
-                ${escapeHtml(r.ingredients.slice(0, 5).join(', '))}${r.ingredients.length > 5 ? '...' : ''}
-              </div>` : ''}
-          </div>
-
-          <div class="card-actions">
-            <button class="btn-sm" onclick="viewRecipe('${safeUid}')">View</button>
-            ${r.url ? `<a class="btn btn-sm" href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open Link ↗</a>` : ''}
-            ${r.ingredients.length ? `<button class="btn-sm" onclick="addIngredientsToGrocery('${safeUid}')">+ Grocery</button>` : ''}
-            ${r._isCustom ? `
-              <button class="btn-sm" onclick="editRecipe('${safeUid}')">Edit</button>
-              <button class="btn-sm btn-danger" onclick="deleteRecipe('${safeUid}')">Delete</button>
-            ` : ''}
-          </div>
-        </article>
-      `;
-    }).join('');
-  }
-
-  function autoDetectSource() {
-    const url = do
+              <div class="badge-row">
+                <span class="badge badge-platform">${escapeHtml(r.platform)}</span>
+                ${r._isCustom ? '<span class="badge badge-custom">Added</span>' : ''}
+                ${r.author ? `<span class="badge">${escapeHtml(r.author)}</span>` : ''}
+                ${r.collection ? `<span class="badge">${escapeHtml(r.collection)}</span>` : ''}
+              </div>
+              ${r.description ? `<p class="card-desc" style="margin-top:0.6rem;">${escapeHtml(r.description)}</p>` : ''}
+              ${r.ingredients.length ? `
+                <div class="card-ingredients" style="margin-top:0.6rem;">
+                  <strong>Ingredients (${r.ingredients.length}):</strong>
+                  ${escapeHtm
