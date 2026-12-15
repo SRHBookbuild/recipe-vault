@@ -166,6 +166,8 @@ function fold(value){
     .replace(/[-‐‑–—]/g,' ').replace(/\s+/g,' ').trim();
 }
 const alternatives=[
+  ['mac and cheese','mac & cheese','macaroni and cheese','macaroni & cheese','macaroni cheese'],
+  ['mince','minced meat','ground meat','ground beef','ground chicken','ground pork','ground turkey','ground lamb'],
   ['prawn','shrimp'],['eggplant','aubergine'],['courgette','zucchini'],
   ['minced beef','beef mince','ground beef'],['minced pork','pork mince','ground pork'],
   ['minced chicken','chicken mince','ground chicken'],['chilli','chili'],
@@ -294,6 +296,7 @@ function viewR(id){
   document.getElementById('vBody').innerHTML=`
     <div class="badges" style="margin-bottom:.7rem"><span class="badge b-plat">${esc(r.platform)}</span>${r.author?`<span class="badge">${esc(r.author)}</span>`:''}</div>
     ${r.original_title?`<p>Original title: ${esc(r.original_title)}</p>`:''}
+    ${/^https:\/\//i.test(r.recipe_url||'')?`<p style="margin-bottom:.7rem"><a class="btn sm" href="${esc(r.recipe_url)}" target="_blank" rel="noopener noreferrer">Open written recipe ↗</a></p>`:''}
     ${r.url?`<p style="margin-bottom:.7rem"><a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">Open Original Post ↗</a></p>`:''}
     ${r.ingredients.length?`<h4>Ingredients</h4><ul style="padding-left:1.2rem;margin:.4rem 0 .8rem">${r.ingredients.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}
     ${r.description?`<h4>Instructions / Notes</h4><p style="white-space:pre-wrap;color:var(--mut);margin-top:.3rem">${esc(r.description)}</p>`:'<p style="color:var(--mut)">Open the link above to view the full post.</p>'}`;
