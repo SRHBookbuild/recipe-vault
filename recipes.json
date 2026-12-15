@@ -230,7 +230,7 @@
   },
   {
     "id": "ig-9",
-    "title": "Make sure to follow my page @kalejunkie and I will DM you access to the full recipe a",
+    "title": "Viral Sheet Pan Chicken Kebab",
     "platform": "Instagram",
     "collections": [
       "Food"
@@ -256,7 +256,8 @@
       "sheetpankebab",
       "viralrecipes"
     ],
-    "needs_review": true
+    "needs_review": true,
+    "original_title": "Make sure to follow my page @kalejunkie and I will DM you access to the full recipe a"
   },
   {
     "id": "ig-10",
@@ -2263,7 +2264,12 @@
     "instructions_raw": [],
     "caption": "🍔+ 🌮 = MacTacos🔥\n\nSólo necesitas:\n- Tortillas de harina tamaño M\n- Carne molida\n- Sal\n- Pimienta \n- Queso cheddar\n- Lechuga\n- Cebolla\n- Pepinillos agridulces\n- Salsa bigmac\n\n#recetasfaciles #mactacos",
     "detected_ingredients": [
-      "cheddar"
+      "cheddar",
+      "mince",
+      "tortilla",
+      "lettuce",
+      "onion",
+      "pickles"
     ],
     "proteins": [
       "Other / Uncategorized"
@@ -2276,8 +2282,7 @@
       "recetasfaciles",
       "mactacos"
     ],
-    "original_title": "MacTacos",
-    "needs_review": true
+    "original_title": "MacTacos"
   },
   {
     "id": "ig-54",
@@ -2582,7 +2587,10 @@
     "ingredients_raw": [],
     "instructions_raw": [],
     "caption": "Big Mac Smash Tacos and how to properly make Big Mac Sauce *almost* 🍔🌮 recipe up on the blog as always - https://moribyan.com/big-mac-tacos/\n\nDINNER ECOOKBOOK IS OUT NOW! 50 EXCLUSIVE BRAND NEW RECIPES - LINK IN BIO TO GET YOUR COPY 🤍\n\n#burger #viral #bigmac #food #foodie #foodblog #foodstagram #yummy #eeeeats #cooking #recipes #instafood #easy #instafood #dinner #easyrecipes #mcdonalds",
-    "detected_ingredients": [],
+    "detected_ingredients": [
+      "ground beef",
+      "tortilla"
+    ],
     "proteins": [
       "Beef"
     ],
@@ -2609,7 +2617,7 @@
       "easyrecipes"
     ],
     "original_title": "Big Mac Smash Tacos and how to properly make Big Mac Sauce *almost* 🍔🌮 recipe up on t",
-    "needs_review": true
+    "recipe_url": "https://moribyan.com/big-mac-tacos/"
   },
   {
     "id": "ig-62",
@@ -2934,7 +2942,7 @@
   },
   {
     "id": "ig-69",
-    "title": "Are you even cooking with onions if you're not sobbing at one point during the recipe",
+    "title": "French Onion Dip",
     "platform": "Instagram",
     "collections": [
       "Recipes"
@@ -2958,7 +2966,8 @@
     ],
     "diets": [],
     "hashtags": [],
-    "needs_review": true
+    "original_title": "Are you even cooking with onions if you're not sobbing at one point during the recipe",
+    "recipe_url": "https://www.foodsofjane.com/recipes/french-onion-dip"
   },
   {
     "id": "ig-70",
@@ -3098,7 +3107,7 @@
   },
   {
     "id": "ig-74",
-    "title": "Double Tap if you wanna eat this",
+    "title": "Keto Taco Soup",
     "platform": "Instagram",
     "collections": [
       "Recipes"
@@ -3151,7 +3160,8 @@
       "ketolove",
       "ketogains"
     ],
-    "needs_review": true
+    "needs_review": true,
+    "original_title": "Double Tap if you wanna eat this"
   },
   {
     "id": "ig-75",
@@ -5280,7 +5290,7 @@
   },
   {
     "id": "ig-120",
-    "title": "1,2,3,4,5,6 or 7?🤤📷:@twisted",
+    "title": "Macaroni & Cheese – Seven Variations",
     "platform": "Instagram",
     "collections": [
       "Recipes"
@@ -5294,7 +5304,9 @@
     "instructions_raw": [],
     "caption": "1,2,3,4,5,6 or 7?🤤📷:@twisted\nFollow @loveanyfood if you❣️Food!\nWhich Mac ‘N’ Cheese is your Favourite?😋🧀\nTag a Foodie Friend👇🏼\n.",
     "detected_ingredients": [
-      "cheese"
+      "cheese",
+      "macaroni",
+      "pasta"
     ],
     "proteins": [
       "Eggs & Dairy"
@@ -5304,7 +5316,7 @@
     ],
     "diets": [],
     "hashtags": [],
-    "needs_review": true
+    "original_title": "1,2,3,4,5,6 or 7?🤤📷:@twisted"
   },
   {
     "id": "ig-121",
@@ -5523,7 +5535,8 @@
     "instructions_raw": [],
     "caption": "Join me tomorrow for a little Saturday stroganoff!!....if you don’t have short rib (or any of the other ingredients) just swipe right to see the subs...see u at 5 pm est Facebook live @foodnetworkkitchen #SymonDinners #WeCook",
     "detected_ingredients": [
-      "rib"
+      "rib",
+      "beef short ribs"
     ],
     "proteins": [
       "Pork"
@@ -5537,7 +5550,7 @@
       "symondinners"
     ],
     "original_title": "Join me tomorrow for a little Saturday stroganoff!!....if you don’t have short rib (o",
-    "needs_review": true
+    "recipe_url": "https://www.foodnetwork.com/recipes/michael-symon/short-rib-stroganoff-8616812"
   },
   {
     "id": "ig-128",
@@ -5649,7 +5662,7 @@
   },
   {
     "id": "ig-131",
-    "title": "Cheeseburger Wellington",
+    "title": "Cheeseburger Wellington in Puff Pastry",
     "platform": "Instagram",
     "collections": [
       "Saved Posts"
@@ -5672,7 +5685,8 @@
       "General / Unspecified"
     ],
     "diets": [],
-    "hashtags": []
+    "hashtags": [],
+    "original_title": "Cheeseburger Wellington"
   },
   {
     "id": "ig-132",
@@ -6019,7 +6033,7 @@
   },
   {
     "id": "ig-140",
-    "title": "Sloppy Joe Tacos",
+    "title": "Sloppy Joe Tacos with Minced Meat",
     "platform": "Instagram",
     "collections": [
       "Saved Posts"
@@ -6032,7 +6046,10 @@
     "ingredients_raw": [],
     "instructions_raw": [],
     "caption": "#SymonDinners tomorrow: Sloppy Joe tacos 🌮....we had a lot of requests for both sloppy joes and tacos so figured we would combine the two!!..feel free to ask any questions below that I can try to answer during tomorrow’s Facebook LIVE on the @foodnetworkkitchen page! 5 pm EST",
-    "detected_ingredients": [],
+    "detected_ingredients": [
+      "mince",
+      "ground meat"
+    ],
     "proteins": [
       "Other / Uncategorized"
     ],
@@ -6069,7 +6086,8 @@
       "cookingideas",
       "dailydinner"
     ],
-    "original_title": "#symondinners #kitchen #cookingvideos #tacos🌮"
+    "original_title": "Sloppy Joe Tacos",
+    "recipe_url": "https://www.foodnetwork.com/recipes/michael-symon/sloppy-joe-tacos-8382013"
   },
   {
     "id": "ig-141",
