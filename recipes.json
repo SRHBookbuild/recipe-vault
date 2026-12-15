@@ -13458,7 +13458,11 @@
     "ingredients_raw": [],
     "instructions_raw": [],
     "caption": "This pressure cooker Rouladen recipe is what I make when I'm in a hurry by using my Instant Pot, but any other pressure cooker would work too. The meat is so tender!!!",
-    "detected_ingredients": [],
+    "detected_ingredients": [
+      "beef",
+      "bacon",
+      "pickles"
+    ],
     "proteins": [
       "Beef"
     ],
@@ -13467,8 +13471,7 @@
     ],
     "diets": [],
     "hashtags": [],
-    "original_title": "Instant Pot Rouladen Recipe – Oma's Rouladen im Schnellkochtopf.",
-    "needs_review": true
+    "original_title": "Instant Pot Rouladen Recipe – Oma's Rouladen im Schnellkochtopf."
   },
   {
     "id": "fb-277",
@@ -18003,7 +18006,11 @@
     "ingredients_raw": [],
     "instructions_raw": [],
     "caption": "",
-    "detected_ingredients": [],
+    "detected_ingredients": [
+      "cabbage",
+      "carrots",
+      "mayonnaise"
+    ],
     "proteins": [
       "Other / Uncategorized"
     ],
@@ -18012,8 +18019,7 @@
     ],
     "diets": [],
     "hashtags": [],
-    "original_title": "Coleslaw Recipe",
-    "needs_review": true
+    "original_title": "Coleslaw Recipe"
   },
   {
     "id": "fb-443",
@@ -18154,5 +18160,101 @@
       "Gluten-Free"
     ],
     "hashtags": []
+  },
+  {
+    "id": "fb-448",
+    "title": "Homemade Bacon",
+    "platform": "Facebook",
+    "collections": [
+      "Saved Links"
+    ],
+    "author": "paleofoodies.com.au",
+    "url": "http://paleofoodies.com.au/2015/05/how-to-make-homemade-bacon/",
+    "ext_url": "",
+    "has_full_recipe": false,
+    "macros": "",
+    "ingredients_raw": [],
+    "instructions_raw": [],
+    "caption": "",
+    "detected_ingredients": [
+      "bacon"
+    ],
+    "proteins": [
+      "Other / Uncategorized"
+    ],
+    "methods": [
+      "General / Unspecified"
+    ],
+    "diets": [],
+    "hashtags": [],
+    "original_title": "How to make homemade bacon - Paleo Foodies",
+    "needs_review": true
+  },
+  {
+    "id": "fb-449",
+    "title": "Classic Lasagne",
+    "platform": "Facebook",
+    "collections": [
+      "Saved Links"
+    ],
+    "author": "www.tastemade.co.uk",
+    "url": "https://www.tastemade.co.uk/videos/classic-lasagne/",
+    "ext_url": "",
+    "has_full_recipe": false,
+    "macros": "",
+    "ingredients_raw": [],
+    "instructions_raw": [],
+    "caption": "",
+    "detected_ingredients": [
+      "lasagne"
+    ],
+    "proteins": [
+      "Other / Uncategorized"
+    ],
+    "methods": [
+      "General / Unspecified"
+    ],
+    "diets": [],
+    "hashtags": [],
+    "original_title": "Classic Lasagne",
+    "needs_review": true
+  },
+  {
+    "id": "fb-450",
+    "title": "Creamy Butternut Squash Orzo with Italian Sausage",
+    "platform": "Facebook",
+    "collections": [
+      "Saved Links"
+    ],
+    "author": "juliasalbum.com",
+    "url": "https://juliasalbum.com/butternut-squash-orzo-with-sausage/",
+    "ext_url": "",
+    "has_full_recipe": false,
+    "macros": "",
+    "ingredients_raw": [],
+    "instructions_raw": [],
+    "caption": "",
+    "detected_ingredients": [
+      "Italian sausage",
+      "cream",
+      "olive oil",
+      "chicken broth",
+      "butternut squash",
+      "garlic",
+      "orzo",
+      "sage",
+      "thyme",
+      "salt",
+      "black pepper"
+    ],
+    "proteins": [
+      "Other / Uncategorized"
+    ],
+    "methods": [
+      "General / Unspecified"
+    ],
+    "diets": [],
+    "hashtags": [],
+    "original_title": "Creamy Butternut Squash Orzo with Sausage"
   }
 ]
