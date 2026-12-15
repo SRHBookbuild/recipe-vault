@@ -43,6 +43,10 @@ input,select,textarea{width:100%;padding:.5rem .7rem;border:1px solid var(--bdr)
 .fg label{display:block;font-size:.8rem;font-weight:600;margin-bottom:.25rem}
 .frow{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
 .g-it{display:flex;justify-content:space-between;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--bdr);font-size:.88rem}
+button[hidden]{display:none}
+#vTit,.ctitle{overflow-wrap:anywhere;min-width:0}
+#titleInput{width:100%;font-size:16px;margin-bottom:.5rem}
+#titleMsg{display:block;color:var(--mut);margin:.4rem 0 .8rem}
 </style>
 </head>
 <body>
@@ -106,6 +110,15 @@ input,select,textarea{width:100%;padding:.5rem .7rem;border:1px solid var(--bdr)
 
 <div class="bg" id="mView"><div class="mod">
   <div class="m-hd"><h2 id="vTit">Recipe</h2><button class="sm" onclick="closeView()">Close</button></div>
+  <form id="titleForm" class="fg">
+    <label for="titleInput">Recipe title</label>
+    <input type="text" required id="titleInput" placeholder="Enter a title, e.g. Lemon chicken with rice"/>
+    <div class="c-acts">
+      <button type="submit" class="sm">Save title</button>
+      <button type="button" class="sm" id="restoreTitle" hidden>Restore original title</button>
+    </div>
+    <small id="titleMsg" role="status"></small>
+  </form>
   <div id="vBody"></div>
 </div></div>
 
@@ -159,7 +172,15 @@ function norm(r,i,isC){
     collection:txt(r.collection||r.category||r.folder||r.protein||r.tags)};
 }
 
-function allRecs(){return[...cust.map((r,i)=>norm(r,i,true)),...base.map((r,i)=>norm(r,i,false))];}
+const titleKey=r=>'recipe-vault:title:v1:'+ (r.url||r.id);
+function withTitle(r){
+  try{
+    const title=localStorage.getItem(titleKey(r));
+    if(title)return {...r,title,original_title:r.original_title||r.title,needs_review:false};
+  }catch{}
+  return r;
+}
+function allRecs(){return[...cust.map((r,i)=>norm(r,i,true)),...base.map((r,i)=>norm(withTitle(r),i,false))];}
 
 function fold(value){
   return txt(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
@@ -293,6 +314,30 @@ function delR(id){if(confirm('Delete this recipe?')){cust=cust.filter(x=>x.id!==
 function viewR(id){
   const r=allRecs().find(x=>x._uid===id);if(!r)return;
   document.getElementById('vTit').textContent=r.title;
+  const raw=r._c?cust.find(x=>txt(x.id)===id):base.find(x=>txt(x.id)===id);
+  const input=document.getElementById('titleInput');
+  const note=document.getElementById('titleMsg');
+  const restore=document.getElementById('restoreTitle');
+  input.value=r.title==='Untitled Recipe'||r.needs_review&&/^(Saved (Video by |Reel by |Facebook Recipe$)|Untitled Recipe$)/i.test(r.title)?'':r.title;
+  note.textContent='Title changes are saved in this browser on this device.';
+  restore.hidden=r._c||!raw||raw.title===r.title;
+  function changeTitle(reset){
+    const title=input.value.trim();
+    if(!reset&&!title){note.textContent='Please enter a title.';input.focus();return;}
+    if(!raw){note.textContent='Reopen this recipe to try again.';return;}
+    try{
+      if(r._c){
+        const updated=cust.map(x=>x===raw?{...x,title,needs_review:false,original_title:x.original_title||x.title}:x);
+        localStorage.setItem(SK,JSON.stringify(updated));
+        cust=updated;
+      }else if(reset||title===raw.title)localStorage.removeItem(titleKey(raw));
+      else localStorage.setItem(titleKey(raw),title);
+    }catch{note.textContent='Could not save. Check browser storage and try again.';return;}
+    render();viewR(id);
+    note.textContent=reset?'Original title restored.':'Title saved in this browser.';
+  }
+  document.getElementById('titleForm').onsubmit=e=>{e.preventDefault();changeTitle(false);};
+  restore.onclick=()=>changeTitle(true);
   document.getElementById('vBody').innerHTML=`
     <div class="badges" style="margin-bottom:.7rem"><span class="badge b-plat">${esc(r.platform)}</span>${r.author?`<span class="badge">${esc(r.author)}</span>`:''}</div>
     ${r.original_title?`<p>Original title: ${esc(r.original_title)}</p>`:''}
@@ -320,7 +365,7 @@ function clrGroc(){groc=[];localStorage.setItem(GK,JSON.stringify(groc));updGroc
 function cpGroc(){if(groc.length){navigator.clipboard.writeText(groc.map(i=>'• '+i).join('\n'));alert('Copied for Google Keep.');}}
 
 function expJson(){
-  const b=new Blob([JSON.stringify([...cust,...base],null,2)],{type:'application/json'});
+  const b=new Blob([JSON.stringify([...cust,...base.map(withTitle)],null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='recipes.json';a.click();
 }
 function impJson(e){
