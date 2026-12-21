@@ -61,6 +61,23 @@ button[hidden]{display:none}
 </div></header>
 
 <main class="wrap">
+<section style="margin-bottom:1rem">
+  <details id="syncPanel" hidden>
+    <summary style="cursor:pointer">Device sync <span id="identity"></span></summary>
+    <form id="loginBox" onsubmit="requestLink(event)">
+      <label>Email <input required type="email" autocomplete="email" id="syncEmail"></label>
+      <button type="submit">Email a sign-in link</button>
+      <p>Use the same email on each device. Choose Copy local data after signing in to include earlier edits.</p>
+    </form>
+    <div id="accountBox" hidden>
+      <button onclick="exchange()">Sync now</button>
+      <button onclick="mergeDevice()">Copy local data</button>
+      <button onclick="signOutVault()">Sign out</button>
+      <p>Signed-in changes sync automatically. This browser keeps a local copy.</p>
+    </div>
+  </details>
+  <small id="syncStatus" role="status">This browser only</small>
+</section>
   <section class="panel">
     <div class="s-row">
       <input type="text" id="q" placeholder="Search titles, creators, or comma-separated ingredients..." oninput="render()"/>
@@ -137,9 +154,12 @@ function getArr(d){
   return [];
 }
 
-async function init(){
+function loadLocal(){
   try{cust=JSON.parse(localStorage.getItem(SK)||'[]');if(!Array.isArray(cust))cust=[];}catch(e){cust=[];}
   try{groc=JSON.parse(localStorage.getItem(GK)||'[]');if(!Array.isArray(groc))groc=[];}catch(e){groc=[];}
+}
+async function init(){
+  loadLocal();
   try{
     const res=await fetch('recipes.json?v='+Date.now());
     if(res.ok){base=getArr(await res.json());}
@@ -158,7 +178,8 @@ function txt(v){
 function norm(r,i,isC){
   if(!r||typeof r!=='object')r={title:String(r||'Untitled')};
   const title=txt(r.title||r.name||r.recipe_name)||'Untitled Recipe';
-  const url=txt(r.url||r.source||r.href||r.link||r.post_url);
+  const candidate=txt(r.url||r.source||r.href||r.link||r.post_url).trim();
+  const url=/^https?:\/\//i.test(candidate)?candidate:'';
   let platform=txt(r.platform||r.source_type||r.app);
   if(!platform){
     const u=url.toLowerCase();
@@ -175,7 +196,7 @@ function norm(r,i,isC){
 const titleKey=r=>'recipe-vault:title:v1:'+ (r.url||r.id);
 function withTitle(r){
   try{
-    const title=localStorage.getItem(titleKey(r));
+    const title=titleValue(r);
     if(title)return {...r,title,original_title:r.original_title||r.title,needs_review:false};
   }catch{}
   return r;
@@ -244,7 +265,7 @@ function render(){
   const g=document.getElementById('grid');
   if(!fil.length){g.innerHTML='<div class="card" style="grid-column:1/-1;text-align:center;color:var(--mut)">No recipes match your filters.</div>';return;}
   g.innerHTML=fil.map(r=>{
-    const id=esc(r._uid);
+    const id=encodeURIComponent(r._uid).replace(/'/g,'%27');
     return `<article class="card"><div>
       <div class="ctitle">${esc(r.title)}</div>
       ${r.needs_review?`<span class="badge">${r.original_title?'Check ingredient':'Needs review'}</span>`:''}
@@ -257,10 +278,10 @@ function render(){
       ${r.description?`<p class="desc">${esc(r.description)}</p>`:''}
       ${r.ingredients.length?`<div class="ing"><b>Ingredients (${r.ingredients.length}):</b> ${esc(r.ingredients.slice(0,5).join(', '))}${r.ingredients.length>5?'...':''}</div>`:''}
     </div><div class="c-acts">
-      <button class="sm" onclick="viewR('${id}')">View</button>
+      <button class="sm" onclick="viewR(decodeURIComponent('${id}'))">View</button>
       ${r.url?`<a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">Open ↗</a>`:''}
-      ${r.ingredients.length?`<button class="sm" onclick="addGroc('${id}')">+ Grocery</button>`:''}
-      ${r._c?`<button class="sm" onclick="editR('${id}')">Edit</button><button class="sm red" onclick="delR('${id}')">Delete</button>`:''}
+      ${r.ingredients.length?`<button class="sm" onclick="addGroc(decodeURIComponent('${id}'))">+ Grocery</button>`:''}
+      ${r._c?`<button class="sm" onclick="editR(decodeURIComponent('${id}'))">Edit</button><button class="sm red" onclick="delR(decodeURIComponent('${id}'))">Delete</button>`:''}
     </div></article>`;
   }).join('');
 }
@@ -280,8 +301,11 @@ function closeAdd(){document.getElementById('mAdd').classList.remove('open');}
 function saveRec(e){
   e.preventDefault();
   const id=document.getElementById('eId').value;
+  if(id&&!same(editStart,cust.find(x=>x.id===id))){
+    alert('This recipe changed. Reopen it before editing.');return;
+  }
   const entry={
-    id:id||'c-'+Date.now(),
+    id:id||'c-'+crypto.randomUUID(),
     title:document.getElementById('rTit').value.trim(),
     url:document.getElementById('rUrl').value.trim(),
     platform:document.getElementById('rSrc').value.trim()||'Custom',
@@ -292,10 +316,12 @@ function saveRec(e){
     _c:true
   };
   if(id){const i=cust.findIndex(x=>x.id===id);if(i>-1)cust[i]=entry;}else cust.unshift(entry);
-  localStorage.setItem(SK,JSON.stringify(cust));closeAdd();render();
+  persistList(SK,cust);closeAdd();render();
 }
 
+let editStart;
 function editR(id){
+  editStart=cust.find(x=>x.id===id);
   const r=cust.find(x=>x.id===id);if(!r)return;
   document.getElementById('mTit').textContent='Edit Recipe';
   document.getElementById('eId').value=r.id;
@@ -309,7 +335,7 @@ function editR(id){
   document.getElementById('mAdd').classList.add('open');
 }
 
-function delR(id){if(confirm('Delete this recipe?')){cust=cust.filter(x=>x.id!==id);localStorage.setItem(SK,JSON.stringify(cust));render();}}
+function delR(id){if(confirm('Delete this recipe?')){cust=cust.filter(x=>x.id!==id);persistList(SK,cust);render();}}
 
 function viewR(id){
   const r=allRecs().find(x=>x._uid===id);if(!r)return;
@@ -319,22 +345,24 @@ function viewR(id){
   const note=document.getElementById('titleMsg');
   const restore=document.getElementById('restoreTitle');
   input.value=r.title==='Untitled Recipe'||r.needs_review&&/^(Saved (Video by |Reel by |Facebook Recipe$)|Untitled Recipe$)/i.test(r.title)?'':r.title;
-  note.textContent='Title changes are saved in this browser on this device.';
+  note.textContent=account?'Title changes sync to signed-in devices.':'Title changes are saved in this browser on this device.';
   restore.hidden=r._c||!raw||raw.title===r.title;
   function changeTitle(reset){
+    if(!same(r,allRecs().find(x=>x._uid===id))){
+      note.textContent='This recipe changed. Reopen it before editing.';return;
+    }
     const title=input.value.trim();
     if(!reset&&!title){note.textContent='Please enter a title.';input.focus();return;}
     if(!raw){note.textContent='Reopen this recipe to try again.';return;}
     try{
       if(r._c){
         const updated=cust.map(x=>x===raw?{...x,title,needs_review:false,original_title:x.original_title||x.title}:x);
-        localStorage.setItem(SK,JSON.stringify(updated));
+        persistList(SK,updated);
         cust=updated;
-      }else if(reset||title===raw.title)localStorage.removeItem(titleKey(raw));
-      else localStorage.setItem(titleKey(raw),title);
+      }else persistTitle(raw,reset||title===raw.title?null:title);
     }catch{note.textContent='Could not save. Check browser storage and try again.';return;}
     render();viewR(id);
-    note.textContent=reset?'Original title restored.':'Title saved in this browser.';
+    note.textContent=reset?'Original title restored.':account?'Title saved. See sync status for delivery.':'Title saved in this browser.';
   }
   document.getElementById('titleForm').onsubmit=e=>{e.preventDefault();changeTitle(false);};
   restore.onclick=()=>changeTitle(true);
@@ -352,7 +380,7 @@ function closeView(){document.getElementById('mView').classList.remove('open');}
 function addGroc(id){
   const r=allRecs().find(x=>x._uid===id);if(!r)return;
   r.ingredients.forEach(i=>{if(!groc.includes(i))groc.push(i);});
-  localStorage.setItem(GK,JSON.stringify(groc));updGroc();alert('Added '+r.ingredients.length+' items to grocery list.');
+  persistList(GK,groc);updGroc();alert('Added '+r.ingredients.length+' items to grocery list.');
 }
 function updGroc(){document.getElementById('gCnt').textContent=groc.length;}
 function openGroc(){
@@ -360,8 +388,8 @@ function openGroc(){
   document.getElementById('mGroc').classList.add('open');
 }
 function closeGroc(){document.getElementById('mGroc').classList.remove('open');}
-function rmGroc(i){groc.splice(i,1);localStorage.setItem(GK,JSON.stringify(groc));updGroc();openGroc();}
-function clrGroc(){groc=[];localStorage.setItem(GK,JSON.stringify(groc));updGroc();openGroc();}
+function rmGroc(i){groc.splice(i,1);persistList(GK,groc);updGroc();openGroc();}
+function clrGroc(){groc=[];persistList(GK,groc);updGroc();openGroc();}
 function cpGroc(){if(groc.length){navigator.clipboard.writeText(groc.map(i=>'• '+i).join('\n'));alert('Copied for Google Keep.');}}
 
 function expJson(){
@@ -370,11 +398,26 @@ function expJson(){
 }
 function impJson(e){
   const f=e.target.files[0];if(!f)return;
+  const generation=sessionVersion;
   const r=new FileReader();
   r.onload=ev=>{
+    if(generation!==sessionVersion)return;
     try{
-      const arr=getArr(JSON.parse(ev.target.result)).map((x,i)=>({...x,id:x.id||'imp-'+Date.now()+'-'+i,_c:true}));
-      cust=[...arr,...cust];localStorage.setItem(SK,JSON.stringify(cust));render();alert('Imported '+arr.length+' recipes.');
+      const arr=[];
+      const known=new Map(base.map(x=>[x.id,x]));
+      const seen=new Set(cust.map(x=>x.id));
+      for(const x of getArr(JSON.parse(ev.target.result))){
+        if(!x||typeof x!=='object')continue;
+        const saved=known.get(x.id);
+        if(saved&&saved.url===x.url){
+          if(x.title&&x.title!==saved.title&&!titleValue(saved))persistTitle(saved,txt(x.title));
+          continue;
+        }
+        if(seen.has(x.id))continue;
+        const id=typeof x.id==='string'&&!known.has(x.id)?x.id:'imp-'+crypto.randomUUID();
+        seen.add(id);arr.push({...x,id,_c:true});
+      }
+      cust=[...arr,...cust];persistList(SK,cust);render();alert('Imported '+arr.length+' recipes.');
     }catch(err){alert('Invalid JSON file.');}
   };
   r.readAsText(f);
@@ -382,7 +425,162 @@ function impJson(e){
 
 function rst(){document.getElementById('review').checked=false;['q','fPlat','fProt','fMeth','fStyl'].forEach(id=>document.getElementById(id).value='');document.getElementById('fFull').checked=false;render();}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-init();
+// Configure only with the Recipe Vault project's public browser key.
+const projectURL='', publishableKey='';
+const el=id=>document.getElementById(id);
+let api, account='', sessionVersion=0, busy=false, ready=false;
+let cloud={}, current={}, revision=-1;
+function same(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&same(a[k],b[k]));
+}
+function difference(old,next){
+  const patch={};
+  for(const k of new Set([...Object.keys(old),...Object.keys(next)]))
+    if(!same(old[k],next[k]))patch[k]=next[k]??null;
+  return patch;
+}
+function rebase(old,next,remote,choose){
+  const result={...remote};
+  for(const [k,value] of Object.entries(difference(old,next))){
+    if(!same(remote[k],old[k])&&!same(remote[k],next[k])&&!choose(k,next[k],remote[k]))continue;
+    if(value===null)delete result[k];else result[k]=value;
+  }
+  return result;
+}
+function statusLine(s){el('syncStatus').textContent=s}
+function keyFor(id){return 'rv-private-v1:'+id}
+function saveCache(next,remote=cloud,rev=revision){
+  localStorage.setItem(keyFor(account),JSON.stringify({next,remote,rev}));
+  current=next;cloud=remote;revision=rev;
+}
+function titleValue(r){return account?current['t:'+titleKey(r)]:localStorage.getItem(titleKey(r))}
+function displayAccount(){
+  cust=[];groc=[];
+  for(const [k,val] of Object.entries(current)){
+    if(k.startsWith('r:'))cust.push(val);
+    if(k.startsWith('g:'))groc.push(k.slice(2));
+  }
+  render();updGroc();
+  if(el('mGroc').classList.contains('open'))openGroc();
+}
+function changed(patch){
+  if(!ready){displayAccount();throw Error('Unavailable storage')}
+  const next={...current};
+  for(const [k,v] of Object.entries(patch))if(v===null)delete next[k];else next[k]=v;
+  try{saveCache(next)}catch(e){displayAccount();alert('Storage full. Changes were not saved.');throw e}
+  statusLine('Saved here. Waiting to sync…');void exchange();
+}
+function persistList(key,list){
+  if(!account){localStorage.setItem(key,JSON.stringify(list));return}
+  const prefix=key===SK?'r:':'g:';
+  const old=Object.fromEntries(Object.entries(current).filter(([k])=>k.startsWith(prefix)));
+  const next=Object.fromEntries(list.map(v=>key===SK?['r:'+v.id,v]:['g:'+v,true]));
+  changed(difference(old,next));
+}
+function persistTitle(r,title){
+  if(account)changed({['t:'+titleKey(r)]:title});
+  else if(title===null)localStorage.removeItem(titleKey(r));
+  else localStorage.setItem(titleKey(r),title);
+}
+function conflict(k,local,other){
+  const describe=x=>x?.title||x||'(removed)';
+  return confirm('Two devices changed the same item. Keep this device’s change?\nHere: '+describe(local)+'\nOther device: '+describe(other)+'\nCancel keeps the other device’s change.');
+}
+async function exchange(){
+  if(!account||busy||!ready)return;
+  const generation=sessionVersion;
+  busy=true;
+  try{
+    for(let attempt=0;attempt<5;attempt++){
+      const sent=current;
+      const {data,error}=await api.rpc('rv_exchange',{account,known:revision,patch:difference(cloud,sent)});
+      if(generation!==sessionVersion)return;
+      if(error||!data)throw error;
+      if(data.accepted){
+        saveCache(current,sent,data.revision);
+        if(!Object.keys(difference(cloud,current)).length){
+          statusLine('Synced · '+new Date().toLocaleTimeString());return;
+        }
+      }else{
+        const next=rebase(cloud,current,data.entries,conflict);
+        saveCache(next,data.entries,data.revision);displayAccount();
+      }
+    }
+    statusLine('Waiting to retry sync…');
+  }catch(e){if(generation===sessionVersion)statusLine('Sync paused. Changes stay here until retry.')}
+  finally{if(generation===sessionVersion)busy=false}
+}
+function switchUser(user){
+  if((user?.id||'')===account)return;
+  sessionVersion++;busy=false;ready=false;editStart=undefined;
+  closeView();closeGroc();closeAdd();
+  el('vBody').replaceChildren();el('gBody').replaceChildren();el('titleInput').value='';
+  el('syncEmail').value='';el('vTit').textContent='Recipe';el('q').value='';el('mAdd').querySelector('form').reset();
+  account=user?.id||'';cloud={};current={};revision=-1;
+  el('loginBox').hidden=!!account;el('accountBox').hidden=!account;
+  el('identity').textContent=user?.email||'';
+  if(!account){
+    loadLocal();render();updGroc();statusLine('This browser only');return;
+  }
+  try{
+    const cache=JSON.parse(localStorage.getItem(keyFor(account))||'null');
+    if(cache){cloud=cache.remote;current=cache.next;revision=cache.rev}
+    displayAccount();ready=true;statusLine('Connecting…');setTimeout(exchange,0);
+  }catch{statusLine('Cannot load account storage. Sign out and check browser storage.');}
+}
+async function connectVault(){
+  if(!projectURL||!publishableKey)return;
+  statusLine('Checking sign-in…');
+  try{
+    const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+    api=createClient(projectURL,publishableKey,{auth:{storageKey:'rv-auth-v1',flowType:'pkce'}});
+    api.auth.onAuthStateChange((event,s)=>{
+      switchUser(s?.user);
+      if(!s)statusLine('This browser only');
+    });
+    el('syncPanel').hidden=false;
+    setInterval(()=>{if(!document.hidden)void exchange()},15000);
+    window.addEventListener('online',exchange);
+    window.addEventListener('focus',exchange);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)void exchange()});
+  }catch{statusLine('Sync unavailable. Using this browser only.')}
+}
+async function requestLink(e){
+  e.preventDefault();
+  statusLine('Requesting link…');
+  try{
+    const {error}=await api.auth.signInWithOtp({email:el('syncEmail').value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});
+    statusLine(error?'Unable to request a link. Try again later.':'Open the email link in this same browser to sign in.');
+  }catch{statusLine('Check your connection and try again.')}
+}
+async function signOutVault(){
+  if(Object.keys(difference(cloud,current)).length&&!confirm('Some changes are still waiting. They will resume on your next sign-in here. Sign out?'))return;
+  const {error}=await api.auth.signOut({scope:'local'});
+  if(error)statusLine('Sign out failed. Try again.');
+}
+function mergeDevice(){
+  if(!ready||revision<0){statusLine('Connect to your account first.');return}
+  if(!confirm('Copy this browser’s local recipes, changed titles and groceries into '+el('identity').textContent+'? Existing account items take priority.'))return;
+  const patch={};
+  const originals=new Map(base.map(r=>[r.id,r]));
+  for(const r of JSON.parse(localStorage.getItem(SK)||'[]')){
+    const original=originals.get(r.id);
+    if(original&&original.url===r.url){
+      if(r.title&&r.title!==original.title)patch['t:'+titleKey(original)]=txt(r.title);
+      continue;
+    }
+    const id=original?'import-'+r.id:txt(r.id);
+    if(id)patch['r:'+id]={...r,id};
+  }
+  for(const item of JSON.parse(localStorage.getItem(GK)||'[]'))patch['g:'+item]=true;
+  for(const r of base){
+    const val=localStorage.getItem(titleKey(r));if(val)patch['t:'+titleKey(r)]=val;
+  }
+  changed({...patch,...current});displayAccount();
+}
+init().then(connectVault);
 </script>
 </body>
 </html>
