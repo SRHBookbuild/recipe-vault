@@ -94,20 +94,27 @@ async function startAuth() {
     setInterval(()=>{if(!document.hidden) refreshVault();},20000);
   }catch(e){lockVault('Authentication unavailable. Refresh to retry.');}
 }
+// Returning from the file picker can start a read just before Import JSON.
+let refreshGeneration=0;
 async function refreshVault() {
   if(!rvReady || rvBusy || rvLoading || document.querySelector('.bg.open')) return;
-  const epoch=rvEpoch, uid=rvUser.id; rvLoading=true;
+  const epoch=rvEpoch, uid=rvUser.id, generation=++refreshGeneration;
+  rvLoading=true;
   try{
     const row=await readVault(uid);
-    if(epoch!==rvEpoch || rvBusy) return;
+    if(epoch!==rvEpoch || generation!==refreshGeneration || rvBusy) return;
     if(row.revision!==rvRevision){applyVault(row);updGroc();render();}
     showStatus('Synced');
-  }catch(e){if(epoch===rvEpoch)showStatus('Sync unavailable — retry when connected');}
-  finally{if(epoch===rvEpoch)rvLoading=false;}
+  }catch(e){if(epoch===rvEpoch && generation===refreshGeneration)showStatus('Sync unavailable — retry when connected');}
+  finally{if(epoch===rvEpoch && generation===refreshGeneration)rvLoading=false;}
 }
 async function saveVault(next) {
-  if(!rvReady || rvBusy || rvLoading){alert('Vault is busy. Please try again shortly.');return false;}
+  if(!rvReady || rvBusy){alert('Vault is busy. Please try again shortly.');return false;}
   const epoch=rvEpoch, uid=rvUser.id, revision=rvRevision;
+  // Ignore any outstanding background read, including late errors. The
+  // revision condition below still prevents overwriting another device.
+  ++refreshGeneration;
+  rvLoading=false;
   rvBusy=true; el('privateApp').inert=true; showStatus('Saving…');
   try {
     const payload={custom_recipes:next.cust??cust,grocery:next.groc??groc,titles:next.titles??rvTitles,revision:revision+1,updated_at:new Date().toISOString()};
